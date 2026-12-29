@@ -92,7 +92,10 @@ class AppConnectorHashicorpVault(phantom.BaseConnector):
     def _get_validated_location(self, param, action_result):
         path = param.get("location")
         if not isinstance(path, str) or ".." in path.split("/"):
-            return RetVal(action_result.set_status(phantom.APP_ERROR, HASHICORP_VAULT_UNSAFE_LOCATION_ERR), None)
+            return RetVal(
+                action_result.set_status(phantom.APP_ERROR, HASHICORP_VAULT_UNSAFE_LOCATION_ERR),
+                None,
+            )
 
         return RetVal(phantom.APP_SUCCESS, path)
 
@@ -121,14 +124,26 @@ class AppConnectorHashicorpVault(phantom.BaseConnector):
                 vault_client.auth.approle.login(role_id=role_id, secret_id=secret_id)
             elif token:
                 self.save_progress(HASHICORP_VAULT_USING_TOKEN_AUTH)
-                vault_client = hvac.Client(url=url, namespace=namespace, verify=verify, token=token, proxies=self._proxies)
+                vault_client = hvac.Client(
+                    url=url, namespace=namespace, verify=verify, token=token, proxies=self._proxies
+                )
             else:
                 raise ValueError(HASHICORP_VAULT_NO_AUTH_CREDENTIALS_ERR)
 
-            return RetVal(action_result.set_status(phantom.APP_SUCCESS, "Successfully created Hashicorp Vault Client"), vault_client)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_SUCCESS, "Successfully created Hashicorp Vault Client"
+                ),
+                vault_client,
+            )
         except Exception as e:
             err = urllib.parse.unquote(str(e))
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Error in getting the Hashicorp Vault Client. {err}"), None)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, f"Error in getting the Hashicorp Vault Client. {err}"
+                ),
+                None,
+            )
 
     def _test_connectivity(self, action_result):
         ret_val, hvac_client = self._create_vault_client(action_result)
@@ -140,17 +155,29 @@ class AppConnectorHashicorpVault(phantom.BaseConnector):
             try:
                 is_authenticated = hvac_client.is_authenticated()
                 if is_authenticated:
-                    self.save_progress("Successfully connected to Hashicorp vault with given credentials")
-                    return action_result.set_status(phantom.APP_SUCCESS, "Successfully connected to Hashicorp Vault")
+                    self.save_progress(
+                        "Successfully connected to Hashicorp vault with given credentials"
+                    )
+                    return action_result.set_status(
+                        phantom.APP_SUCCESS, "Successfully connected to Hashicorp Vault"
+                    )
                 else:
-                    self.save_progress("Failed to connect to Hashicorp vault with given credentials")
-                    return action_result.set_status(phantom.APP_ERROR, "Failed to connect to Hashicorp Vault")
+                    self.save_progress(
+                        "Failed to connect to Hashicorp vault with given credentials"
+                    )
+                    return action_result.set_status(
+                        phantom.APP_ERROR, "Failed to connect to Hashicorp Vault"
+                    )
             except Exception as e:
                 err = urllib.parse.unquote(str(e))
-                return action_result.set_status(phantom.APP_ERROR, f"Error in authenticating Hashicorp Vault Client. {err}")
+                return action_result.set_status(
+                    phantom.APP_ERROR, f"Error in authenticating Hashicorp Vault Client. {err}"
+                )
         else:
             self.save_progress("Failed to create Hashicorp Vault client")
-            return action_result.set_status(phantom.APP_ERROR, "Failed to create Hashicorp Vault client")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Failed to create Hashicorp Vault client"
+            )
 
     def _set_secret(self, param, action_result):
         ret_val, path = self._get_validated_location(param, action_result)
@@ -166,23 +193,36 @@ class AppConnectorHashicorpVault(phantom.BaseConnector):
         try:
             secret = json.loads(secret)
             try:
-                create_response = hvac_client.secrets.kv.v2.create_or_update_secret(mount_point=mountpoint, path=path, secret=secret)
+                create_response = hvac_client.secrets.kv.v2.create_or_update_secret(
+                    mount_point=mountpoint, path=path, secret=secret
+                )
                 if create_response:
                     self.save_progress("Successfully added the secret")
                     action_result.add_data({"succeeded": True})
-                    return action_result.set_status(phantom.APP_SUCCESS, "Successfully added the secret")
+                    return action_result.set_status(
+                        phantom.APP_SUCCESS, "Successfully added the secret"
+                    )
                 else:
                     self.save_progress("Failed to add the secret to Hashicorp Vault")
-                    return action_result.set_status(phantom.APP_ERROR, "Failed to add the secret to Hashicorp Vault")
+                    return action_result.set_status(
+                        phantom.APP_ERROR, "Failed to add the secret to Hashicorp Vault"
+                    )
             except Exception as e:
                 err = urllib.parse.unquote(str(e))
-                self.save_progress(f"Error occurred while storing the secret in Hashicorp vault. {err}")
-                return action_result.set_status(phantom.APP_ERROR, f"Error occurred while storing the secret in Hashicorp vault. {err}")
+                self.save_progress(
+                    f"Error occurred while storing the secret in Hashicorp vault. {err}"
+                )
+                return action_result.set_status(
+                    phantom.APP_ERROR,
+                    f"Error occurred while storing the secret in Hashicorp vault. {err}",
+                )
 
         except Exception as e:
             err = self._get_error_message_from_exception(e)
             self.save_progress(f"Please verify 'secret_json' action parameter. {err}")
-            return action_result.set_status(phantom.APP_ERROR, f"Please verify 'secret_json' action parameter. {err}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Please verify 'secret_json' action parameter. {err}"
+            )
 
     def _get_secret(self, param, action_result):
         ret_val, path = self._get_validated_location(param, action_result)
@@ -194,29 +234,43 @@ class AppConnectorHashicorpVault(phantom.BaseConnector):
             return action_result.get_status()
         mountpoint = self._get_mountpoint()
         try:
-            read_response = hvac_client.secrets.kv.v2.read_secret_version(mount_point=mountpoint, path=path)
+            read_response = hvac_client.secrets.kv.v2.read_secret_version(
+                mount_point=mountpoint, path=path
+            )
             if read_response:
                 try:
                     secret_value = read_response["data"]["data"]
                     if secret_value:
                         self.save_progress("Secret value retrieved successfully")
                         action_result.add_data({"succeeded": True, "secret_value": secret_value})
-                        return action_result.set_status(phantom.APP_SUCCESS, "Successfully retrieved secret value")
-                    else:
-                        self.save_progress("No secret value retrieved from Hashicorp Vault for the specified path")
                         return action_result.set_status(
-                            phantom.APP_ERROR, "No secret value retrieved from Hashicorp Vault for the specified path"
+                            phantom.APP_SUCCESS, "Successfully retrieved secret value"
+                        )
+                    else:
+                        self.save_progress(
+                            "No secret value retrieved from Hashicorp Vault for the specified path"
+                        )
+                        return action_result.set_status(
+                            phantom.APP_ERROR,
+                            "No secret value retrieved from Hashicorp Vault for the specified path",
                         )
                 except Exception as e:
                     err = self._get_error_message_from_exception(e)
-                    return action_result.set_status(phantom.APP_ERROR, f"Error in getting secret value from the API response. {err}")
+                    return action_result.set_status(
+                        phantom.APP_ERROR,
+                        f"Error in getting secret value from the API response. {err}",
+                    )
             else:
                 self.save_progress("Error in retrieving secret value from Hashicorp Vault")
-                return action_result.set_status(phantom.APP_ERROR, "Error in retrieving secret value from Hashicorp Vault")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Error in retrieving secret value from Hashicorp Vault"
+                )
         except Exception as e:
             err = urllib.parse.unquote(str(e))
             self.save_progress(f"Error in retrieving secret value from Hashicorp Vault. {err}")
-            return action_result.set_status(phantom.APP_ERROR, f"Error in retrieving secret value from Hashicorp Vault. {err}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Error in retrieving secret value from Hashicorp Vault. {err}"
+            )
 
     def _list_secrets(self, param, action_result):
         ret_val, path = self._get_validated_location(param, action_result)
@@ -235,20 +289,33 @@ class AppConnectorHashicorpVault(phantom.BaseConnector):
                     if secrets:
                         self.save_progress("Secrets retrieved successfully")
                         action_result.add_data({"succeeded": True, "secret_values": secrets})
-                        return action_result.set_status(phantom.APP_SUCCESS, "Successfully retrieved secret values")
+                        return action_result.set_status(
+                            phantom.APP_SUCCESS, "Successfully retrieved secret values"
+                        )
                     else:
-                        self.save_progress("No secrets retrieved from Hashicorp Vault for the specified path")
-                        return action_result.set_status(phantom.APP_ERROR, "No secrets retrieved from Hashicorp Vault for the specified path")
+                        self.save_progress(
+                            "No secrets retrieved from Hashicorp Vault for the specified path"
+                        )
+                        return action_result.set_status(
+                            phantom.APP_ERROR,
+                            "No secrets retrieved from Hashicorp Vault for the specified path",
+                        )
                 except Exception as e:
                     err = self._get_error_message_from_exception(e)
-                    return action_result.set_status(phantom.APP_ERROR, f"Error in getting secrets from the API response. {err}")
+                    return action_result.set_status(
+                        phantom.APP_ERROR, f"Error in getting secrets from the API response. {err}"
+                    )
             else:
                 self.save_progress("Error in retrieving secrets from Hashicorp Vault")
-                return action_result.set_status(phantom.APP_ERROR, "Error in retrieving secrets from Hashicorp Vault")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Error in retrieving secrets from Hashicorp Vault"
+                )
         except Exception as e:
             err = urllib.parse.unquote(str(e))
             self.save_progress(f"Error in retrieving secrets from Hashicorp Vault. {err}")
-            return action_result.set_status(phantom.APP_ERROR, f"Error in retrieving secrets from Hashicorp Vault. {err}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Error in retrieving secrets from Hashicorp Vault. {err}"
+            )
 
     def handle_action(self, param):
         action = self.get_action_identifier()
