@@ -21,7 +21,7 @@ import hvac
 import phantom.app as phantom
 from phantom.action_result import ActionResult
 
-from hashicorp_vault_consts import *
+import hashicorp_vault_consts as consts
 
 
 class RetVal(tuple):
@@ -40,7 +40,7 @@ class AppConnectorHashicorpVault(phantom.BaseConnector):
         if not isinstance(self._state, dict):
             self.debug_print("Resetting the state file with the default format")
             self._state = {"app_version": self.get_app_json().get("app_version")}
-            return self.set_status(phantom.APP_ERROR, HASHICORP_VAULT_STATE_FILE_CORRUPT_ERR)
+            return self.set_status(phantom.APP_ERROR, consts.HASHICORP_VAULT_STATE_FILE_CORRUPT_ERR)
 
         self._proxies = {}
         if "HTTP_PROXY" in os.environ:
@@ -64,7 +64,7 @@ class AppConnectorHashicorpVault(phantom.BaseConnector):
         """
 
         error_code = None
-        error_msg = ERR_MSG_UNAVAILABLE
+        error_msg = consts.ERR_MSG_UNAVAILABLE
 
         try:
             if hasattr(e, "args"):
@@ -93,7 +93,9 @@ class AppConnectorHashicorpVault(phantom.BaseConnector):
         path = param.get("location")
         if not isinstance(path, str) or ".." in path.split("/"):
             return RetVal(
-                action_result.set_status(phantom.APP_ERROR, HASHICORP_VAULT_UNSAFE_LOCATION_ERR),
+                action_result.set_status(
+                    phantom.APP_ERROR, consts.HASHICORP_VAULT_UNSAFE_LOCATION_ERR
+                ),
                 None,
             )
 
@@ -112,23 +114,23 @@ class AppConnectorHashicorpVault(phantom.BaseConnector):
         try:
             # Validate that AppRole credentials are not partially filled
             if bool(role_id) ^ bool(secret_id):
-                raise ValueError(HASHICORP_VAULT_INCOMPLETE_APPROLE_ERR)
+                raise ValueError(consts.HASHICORP_VAULT_INCOMPLETE_APPROLE_ERR)
 
             if role_id and secret_id:
                 # AppRole takes priority over token — it is considered more secure
-                self.save_progress(HASHICORP_VAULT_USING_APPROLE_AUTH)
+                self.save_progress(consts.HASHICORP_VAULT_USING_APPROLE_AUTH)
                 client_kwargs = dict(url=url, verify=verify, proxies=self._proxies)
                 if namespace:
                     client_kwargs["namespace"] = namespace
                 vault_client = hvac.Client(**client_kwargs)
                 vault_client.auth.approle.login(role_id=role_id, secret_id=secret_id)
             elif token:
-                self.save_progress(HASHICORP_VAULT_USING_TOKEN_AUTH)
+                self.save_progress(consts.HASHICORP_VAULT_USING_TOKEN_AUTH)
                 vault_client = hvac.Client(
                     url=url, namespace=namespace, verify=verify, token=token, proxies=self._proxies
                 )
             else:
-                raise ValueError(HASHICORP_VAULT_NO_AUTH_CREDENTIALS_ERR)
+                raise ValueError(consts.HASHICORP_VAULT_NO_AUTH_CREDENTIALS_ERR)
 
             return RetVal(
                 action_result.set_status(
@@ -323,16 +325,16 @@ class AppConnectorHashicorpVault(phantom.BaseConnector):
 
         ret_val = phantom.APP_SUCCESS
 
-        if action == ACTION_ID_SET_SECRET:
+        if action == consts.ACTION_ID_SET_SECRET:
             ret_val = self._set_secret(param, action_result)
 
-        if action == ACTION_ID_GET_SECRET:
+        if action == consts.ACTION_ID_GET_SECRET:
             ret_val = self._get_secret(param, action_result)
 
-        if action == ACTION_ID_LIST_SECRETS:
+        if action == consts.ACTION_ID_LIST_SECRETS:
             ret_val = self._list_secrets(param, action_result)
 
-        if action == ACTION_ID_TEST_ASSET_CONNECTIVITY:
+        if action == consts.ACTION_ID_TEST_ASSET_CONNECTIVITY:
             ret_val = self._test_connectivity(action_result)
 
         return ret_val
