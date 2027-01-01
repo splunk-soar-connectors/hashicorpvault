@@ -1,4 +1,4 @@
-# File: hashicorp_vault_consts.py
+# This source file is hashicorp_vault_consts.py.
 #
 # Copyright (c) 2020-2026 Splunk Inc.
 #
